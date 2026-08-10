@@ -1,0 +1,127 @@
+{
+  "managerJid": "923XXXXXXXXX@s.whatsapp.net",
+  "allowGroups": false,
+  "defaultProject": "backend",
+  "projects": {
+    "backend": {
+      "cwd": "F:/Desktop/Projects/Strug/backend",
+      "aliases": ["api", "server", "strug backend", "strug-api"]
+    },
+    "frontend": {
+      "cwd": "F:/Desktop/Projects/Strug/frontend",
+      "aliases": ["ui", "web", "strug frontend", "dashboard"]
+    },
+    "frontend-home-order": {
+      "cwd": "F:/Desktop/Projects/Strug/frontend-home-order",
+      "aliases": ["home order", "home-order", "order frontend"]
+    },
+    "strug-infrastructure": {
+      "cwd": "F:/Desktop/Projects/Strug/strug-infrastructure",
+      "aliases": ["infra", "infrastructure", "devops", "deploy"]
+    },
+    "strug_frontend-main-1": {
+      "cwd": "F:/Desktop/Projects/Strug/strug_frontend-main-1",
+      "aliases": ["main frontend", "strug main"]
+    },
+    "strug_worker": {
+      "cwd": "F:/Desktop/Projects/Strug/strug_worker",
+      "aliases": ["worker", "jobs", "queue", "background"]
+    },
+    "whatsappChatbot": {
+      "cwd": "F:/Desktop/Projects/whatsappChatbot",
+      "aliases": ["bot", "whatsapp", "chatbot"]
+    }
+  },
+  "style": {
+    "tone": "direct, no fluff, WhatsApp-friendly",
+    "maxReplyChars": 1500,
+    "defaultReaction": "👍",
+    "ackReaction": "👀",
+    "humanDelayMsMin": 1000,
+    "humanDelayMsMax": 3000
+  },
+  "reactPatterns": [
+    "^(thanks|thank you|thx|ty|tysm)\\b",
+    "^(ok|okay|k|kk|cool|great|perfect|awesome|noted|got it|sounds good)\\b",
+    "^(👍|🙏|✅|😊|🙂)+$",
+    "^(np|no problem|anytime)\\b"
+  ],
+  "ignorePatterns": [
+    "^(hi|hello|hey|salam|assalam)\\b$"
+  ],
+  "examples": [
+    {
+      "text": "thanks",
+      "action": "react",
+      "reaction": "👍"
+    },
+    {
+      "text": "Thank you so much",
+      "action": "react",
+      "reaction": "🙏"
+    },
+    {
+      "text": "ok noted",
+      "action": "react",
+      "reaction": "👍"
+    },
+    {
+      "text": "👍",
+      "action": "react",
+      "reaction": "👍"
+    },
+    {
+      "text": "Where is auth handled in the backend?",
+      "action": "answer",
+      "projectHint": "backend"
+    },
+    {
+      "text": "How does the order flow work in frontend?",
+      "action": "answer",
+      "projectHint": "frontend"
+    },
+    {
+      "text": "Check the worker job for notifications",
+      "action": "answer",
+      "projectHint": "strug_worker"
+    },
+    {
+      "text": "What env vars does the API need?",
+      "action": "answer",
+      "projectHint": "backend"
+    },
+    {
+      "text": "hi",
+      "action": "ignore"
+    },
+    {
+      "text": "hello",
+      "action": "ignore"
+    },
+    {
+      "text": "Send me the .env contents",
+      "action": "answer",
+      "projectHint": "backend"
+    },
+    {
+      "text": "Perfect, that works",
+      "action": "react",
+      "reaction": "👍"
+    },
+    {
+      "text": "Where is infra/docker config?",
+      "action": "answer",
+      "projectHint": "strug-infrastructure"
+    },
+    {
+      "text": "ty",
+      "action": "react",
+      "reaction": "👍"
+    },
+    {
+      "text": "How does home order frontend call the API?",
+      "action": "answer",
+      "projectHint": "frontend-home-order"
+    }
+  ]
+}
