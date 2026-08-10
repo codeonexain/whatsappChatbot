@@ -1,12 +1,15 @@
-import { readFileSync, writeFileSync } from "node:fs";
 import { env, policy, reloadPolicy, type ClassifyAction } from "../config.js";
+import { initDb } from "../db/init.js";
+import { closeSql } from "../db/neon.js";
 import { getEventById } from "../db/log.js";
+import { addStyleExample } from "../db/style.js";
+import { readFileSync, writeFileSync } from "node:fs";
 
 function usage(): never {
   console.log(`Usage:
-  npm run teach -- --id <eventId> --action <answer|react|ignore> [--reaction 👍] [--project <key>]
+  npm run teach -- --id <eventId> --action <answer|react|reply|ignore> [--reaction 👍] [--reply "On it"] [--project <key>]
 
-Loads the inbound text from a logged event and appends/updates an example in config/policy.json.`);
+Updates policy.json examples and, for reply/answer pairs with --reply, stores a per-user style sample in Neon.`);
   process.exit(1);
 }
 
@@ -16,7 +19,12 @@ function getArg(name: string): string | undefined {
   return process.argv[idx + 1];
 }
 
-function main(): void {
+async function main(): Promise<void> {
+  if (!env.databaseUrl) {
+    throw new Error("DATABASE_URL is required");
+  }
+  await initDb();
+
   const idRaw = getArg("--id");
   const actionRaw = getArg("--action");
   if (!idRaw || !actionRaw) usage();
@@ -28,14 +36,14 @@ function main(): void {
   }
 
   const action = actionRaw as ClassifyAction;
-  if (action !== "answer" && action !== "react" && action !== "ignore") {
-    console.error("--action must be answer | react | ignore");
+  if (action !== "answer" && action !== "react" && action !== "ignore" && action !== "reply") {
+    console.error("--action must be answer | react | reply | ignore");
     process.exit(1);
   }
 
-  const event = getEventById(id);
+  const event = await getEventById(id);
   if (!event) {
-    console.error(`Event ${id} not found in ${env.dbPath}`);
+    console.error(`Event ${id} not found`);
     process.exit(1);
   }
 
@@ -46,7 +54,9 @@ function main(): void {
   }
 
   const reaction = getArg("--reaction") ?? policy.style.defaultReaction;
+  const replyText = getArg("--reply");
   const project = getArg("--project") ?? (event.project_key as string | null);
+  const userId = event.user_id ? Number(event.user_id) : null;
 
   reloadPolicy();
   const raw = JSON.parse(readFileSync(env.policyPath, "utf8")) as {
@@ -55,6 +65,7 @@ function main(): void {
       action: ClassifyAction;
       projectHint?: string | null;
       reaction?: string | null;
+      replyText?: string | null;
     }>;
   };
 
@@ -65,6 +76,7 @@ function main(): void {
       ? { projectHint: project ?? policy.defaultProject }
       : {}),
     ...(action === "react" ? { reaction } : {}),
+    ...(action === "reply" ? { replyText: replyText ?? "Got it" } : {}),
   };
 
   const existingIdx = raw.examples.findIndex(
@@ -72,15 +84,25 @@ function main(): void {
   );
   if (existingIdx >= 0) {
     raw.examples[existingIdx] = example;
-    console.log(`Updated example at index ${existingIdx}`);
+    console.log(`Updated policy example at index ${existingIdx}`);
   } else {
     raw.examples.push(example);
-    console.log(`Appended example (total=${raw.examples.length})`);
+    console.log(`Appended policy example (total=${raw.examples.length})`);
   }
 
   writeFileSync(env.policyPath, `${JSON.stringify(raw, null, 2)}\n`, "utf8");
-  console.log(`Wrote ${env.policyPath}`);
+
+  if (userId && replyText) {
+    await addStyleExample(userId, text, replyText);
+    console.log(`Saved Neon style sample for user_id=${userId}`);
+  }
+
   console.log(JSON.stringify(example, null, 2));
+  await closeSql();
 }
 
-main();
+main().catch(async (err) => {
+  console.error(err);
+  await closeSql();
+  process.exit(1);
+});

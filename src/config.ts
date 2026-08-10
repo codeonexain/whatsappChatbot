@@ -10,13 +10,25 @@ const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 
 const ExampleSchema = z.object({
   text: z.string(),
-  action: z.enum(["answer", "react", "ignore"]),
+  action: z.enum(["answer", "react", "reply", "ignore"]),
   projectHint: z.string().nullable().optional(),
   reaction: z.string().nullable().optional(),
+  replyText: z.string().nullable().optional(),
+});
+
+const ReactionRuleSchema = z.object({
+  patterns: z.array(z.string()),
+  reaction: z.string(),
+});
+
+const ShortReplyRuleSchema = z.object({
+  patterns: z.array(z.string()),
+  replies: z.array(z.string()),
 });
 
 const PolicySchema = z.object({
   managerJid: z.string().min(3),
+  managerJids: z.array(z.string()).default([]),
   allowGroups: z.boolean().default(false),
   defaultProject: z.string(),
   projects: z.record(
@@ -31,17 +43,26 @@ const PolicySchema = z.object({
     maxReplyChars: z.number().int().positive(),
     defaultReaction: z.string(),
     ackReaction: z.string(),
+    reactDelayMsMin: z.number().int().nonnegative().optional(),
+    reactDelayMsMax: z.number().int().nonnegative().optional(),
+    shortReplyDelayMsMin: z.number().int().nonnegative().optional(),
+    shortReplyDelayMsMax: z.number().int().nonnegative().optional(),
+    /** Wait this long after the first message in a burst to collect follow-ups. */
+    batchWaitMs: z.number().int().nonnegative().default(120_000),
     humanDelayMsMin: z.number().int().nonnegative(),
     humanDelayMsMax: z.number().int().nonnegative(),
   }),
   reactPatterns: z.array(z.string()).default([]),
+  reactRules: z.array(ReactionRuleSchema).default([]),
+  shortReplyPatterns: z.array(z.string()).default([]),
+  shortReplyRules: z.array(ShortReplyRuleSchema).default([]),
   ignorePatterns: z.array(z.string()).default([]),
   examples: z.array(ExampleSchema).default([]),
 });
 
 export type Policy = z.infer<typeof PolicySchema>;
 export type PolicyExample = z.infer<typeof ExampleSchema>;
-export type ClassifyAction = "answer" | "react" | "ignore";
+export type ClassifyAction = "answer" | "react" | "reply" | "ignore";
 
 function loadPolicy(): Policy {
   const policyPath = path.join(rootDir, "config", "policy.json");
@@ -68,7 +89,7 @@ export const env = {
   rootDir,
   cursorApiKey: process.env.CURSOR_API_KEY ?? "",
   cursorModel: process.env.CURSOR_MODEL ?? "composer-2.5",
-  cursorTimeoutMs: envInt("CURSOR_TIMEOUT_MS", 120_000),
+  cursorTimeoutMs: envInt("CURSOR_TIMEOUT_MS", 180_000),
   classifierApiKey: process.env.CLASSIFIER_API_KEY ?? "",
   classifierBaseUrl: (process.env.CLASSIFIER_BASE_URL ?? "https://api.openai.com/v1").replace(
     /\/$/,
@@ -87,9 +108,13 @@ export const env = {
   authDir: path.join(rootDir, "data", "auth"),
   dbPath: path.join(rootDir, "data", "bot-store.json"),
   policyPath: path.join(rootDir, "config", "policy.json"),
+  databaseUrl: process.env.DATABASE_URL ?? "",
 };
 
 export function assertRuntimeEnv(): void {
+  if (!env.databaseUrl) {
+    console.warn("[config] DATABASE_URL missing — Neon Postgres is required.");
+  }
   if (!env.cursorApiKey) {
     console.warn(
       "[config] CURSOR_API_KEY missing — answer actions will fail until set.",

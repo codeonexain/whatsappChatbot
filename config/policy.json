@@ -1,127 +1,152 @@
 {
-  "managerJid": "923XXXXXXXXX@s.whatsapp.net",
+  "managerJid": "923033389746@s.whatsapp.net",
+  "managerJids": [
+    "923033389746@s.whatsapp.net",
+    "923191442389@s.whatsapp.net"
+  ],
   "allowGroups": false,
-  "defaultProject": "backend",
+  "defaultProject": "strug",
   "projects": {
+    "strug": {
+      "cwd": "F:/Desktop/Projects/Strug",
+      "aliases": []
+    },
     "backend": {
       "cwd": "F:/Desktop/Projects/Strug/backend",
-      "aliases": ["api", "server", "strug backend", "strug-api"]
+      "aliases": ["api", "server", "backend", "wallet", "referral", "recruiter", "earnings", "commission", "kyc", "stripe"]
     },
     "frontend": {
       "cwd": "F:/Desktop/Projects/Strug/frontend",
-      "aliases": ["ui", "web", "strug frontend", "dashboard"]
+      "aliases": ["logged-in app", "app.strug", "app.strug.ca", "dashboard", "sidebar", "split screen", "profile section", "dating", "videos section"]
     },
     "frontend-home-order": {
       "cwd": "F:/Desktop/Projects/Strug/frontend-home-order",
-      "aliases": ["home order", "home-order", "order frontend"]
+      "aliases": ["home page", "home order", "home-order", "rideshare", "town hall", "temp stay", "experiences", "rearrangements"]
     },
     "strug-infrastructure": {
       "cwd": "F:/Desktop/Projects/Strug/strug-infrastructure",
-      "aliases": ["infra", "infrastructure", "devops", "deploy"]
+      "aliases": ["infra", "infrastructure", "devops", "deploy", "dns", "domain"]
     },
     "strug_frontend-main-1": {
       "cwd": "F:/Desktop/Projects/Strug/strug_frontend-main-1",
-      "aliases": ["main frontend", "strug main"]
+      "aliases": ["landing", "marketing", "strug.ca", "public site", "login page", "sign up", "main live"]
     },
     "strug_worker": {
       "cwd": "F:/Desktop/Projects/Strug/strug_worker",
-      "aliases": ["worker", "jobs", "queue", "background"]
+      "aliases": ["worker", "jobs", "queue", "background job"]
     },
     "whatsappChatbot": {
       "cwd": "F:/Desktop/Projects/whatsappChatbot",
-      "aliases": ["bot", "whatsapp", "chatbot"]
+      "aliases": ["whatsapp bot", "chatbot"]
     }
   },
   "style": {
-    "tone": "direct, no fluff, WhatsApp-friendly",
-    "maxReplyChars": 1500,
+    "tone": "Faizan's real WhatsApp voice - short, casual, warm, ohk/Alright/On it, almost never long",
+    "maxReplyChars": 700,
     "defaultReaction": "👍",
     "ackReaction": "👀",
-    "humanDelayMsMin": 1000,
-    "humanDelayMsMax": 3000
+    "reactDelayMsMin": 2000,
+    "reactDelayMsMax": 8000,
+    "shortReplyDelayMsMin": 5000,
+    "shortReplyDelayMsMax": 15000,
+    "batchWaitMs": 120000,
+    "humanDelayMsMin": 5000,
+    "humanDelayMsMax": 20000
   },
   "reactPatterns": [
     "^(thanks|thank you|thx|ty|tysm)\\b",
-    "^(ok|okay|k|kk|cool|great|perfect|awesome|noted|got it|sounds good)\\b",
-    "^(👍|🙏|✅|😊|🙂)+$",
-    "^(np|no problem|anytime)\\b"
+    "^(excellent[, ]*)?(thanks|thank you)\\b",
+    "^(ok|okay|k|kk|cool|great|perfect|awesome|noted|got it|sounds good|alright)\\s*[.!]?$",
+    "^(👍|🙏|✅|😊|🙂|❤️|🔥)+$",
+    "^(np|no problem|anytime)\\b",
+    "^(lol|haha|😂|man|really\\.\\.\\.|really\\.{0,3})\\b",
+    "^(god is good|thank you so much)\\b"
+  ],
+  "reactRules": [
+    { "patterns": ["^(thanks|thank you|thx|ty|tysm|thank you so much)\\b", "^(excellent[, ]*)?(thanks|thank you)\\b"], "reaction": "🙏" },
+    { "patterns": ["^(perfect|awesome|great job|well done|nice one|excellent)\\b"], "reaction": "✅" },
+    { "patterns": ["^(ok|okay|k|kk|noted|got it|sounds good|alright)\\b"], "reaction": "👍" },
+    { "patterns": ["^(cool|great|nice)\\b"], "reaction": "😊" },
+    { "patterns": ["^(lol|haha|😂|really|man)\\b"], "reaction": "😂" },
+    { "patterns": ["^(love it|amazing|brilliant|god is good)\\b"], "reaction": "🔥" }
+  ],
+  "shortReplyPatterns": [
+    "\\b(do u have time|got time|have time|you free|are you free)\\b",
+    "\\b(do me a (quick )?(favour|favor)|quick favour|quick favor)\\b",
+    "\\b(take care of|handle this|can you fix|can you update|priorit)\\b",
+    "\\b(just merge|no pr needed|no pr)\\b",
+    "\\b(rearrange|rearrangements|move .+ down|sidebar|home page order)\\b",
+    "\\b(did you have time|confirm cursor|videos section|split screen)\\b",
+    "\\b(remove the kyc|kyc on all|auto approval)\\b",
+    "\\b(surprised how you|so many)\\b",
+    "^(sure|yeah|yep|on it|will do)\\b"
+  ],
+  "shortReplyRules": [
+    {
+      "patterns": ["\\b(do u have time|got time|have time|you free|are you free)\\b"],
+      "replies": ["Yeah got a few mins", "Yep what's up?", "Sure, shoot"]
+    },
+    {
+      "patterns": ["\\b(do me a (quick )?(favour|favor)|quick favour|rearrange|rearrangements|move .+ down|sidebar)\\b"],
+      "replies": ["On it", "Alright", "Got it, working on it"]
+    },
+    {
+      "patterns": ["\\b(did you have time|confirm cursor)\\b"],
+      "replies": ["Yes I have", "One sec", "Yes done"]
+    },
+    {
+      "patterns": ["\\b(just merge|no pr needed|no pr)\\b"],
+      "replies": ["Got it, will merge directly", "Ok no PR", "Sure merging as-is"]
+    },
+    {
+      "patterns": ["\\b(take care of|priorit|handle this|recruiters onboarding)\\b"],
+      "replies": ["On it, prioritizing that", "Yeah I'll take care of it first", "Alright"]
+    },
+    {
+      "patterns": ["\\b(videos section|could use several upgrades)\\b"],
+      "replies": ["Alright I will have look on it", "Alright"]
+    },
+    {
+      "patterns": ["\\b(split screen)\\b"],
+      "replies": ["Yeah I fixed it today", "Noted, looking at it"]
+    },
+    {
+      "patterns": ["\\b(remove the kyc|kyc on all|auto approval|forty emails)\\b"],
+      "replies": ["ohk lets find some sol of it", "ohk"]
+    },
+    {
+      "patterns": ["\\b(surprised how you|work on so many)\\b"],
+      "replies": ["Yeah I enjoy working on multiple", "Haha😅"]
+    },
+    {
+      "patterns": ["\\b(thank you so much|god is good|night and day)\\b"],
+      "replies": ["My pleasure"]
+    }
   ],
   "ignorePatterns": [
-    "^(hi|hello|hey|salam|assalam)\\b$"
+    "^(hi|hello|hey|salam|assalam)[.!]?$"
   ],
   "examples": [
-    {
-      "text": "thanks",
-      "action": "react",
-      "reaction": "👍"
-    },
-    {
-      "text": "Thank you so much",
-      "action": "react",
-      "reaction": "🙏"
-    },
-    {
-      "text": "ok noted",
-      "action": "react",
-      "reaction": "👍"
-    },
-    {
-      "text": "👍",
-      "action": "react",
-      "reaction": "👍"
-    },
-    {
-      "text": "Where is auth handled in the backend?",
-      "action": "answer",
-      "projectHint": "backend"
-    },
-    {
-      "text": "How does the order flow work in frontend?",
-      "action": "answer",
-      "projectHint": "frontend"
-    },
-    {
-      "text": "Check the worker job for notifications",
-      "action": "answer",
-      "projectHint": "strug_worker"
-    },
-    {
-      "text": "What env vars does the API need?",
-      "action": "answer",
-      "projectHint": "backend"
-    },
-    {
-      "text": "hi",
-      "action": "ignore"
-    },
-    {
-      "text": "hello",
-      "action": "ignore"
-    },
-    {
-      "text": "Send me the .env contents",
-      "action": "answer",
-      "projectHint": "backend"
-    },
-    {
-      "text": "Perfect, that works",
-      "action": "react",
-      "reaction": "👍"
-    },
-    {
-      "text": "Where is infra/docker config?",
-      "action": "answer",
-      "projectHint": "strug-infrastructure"
-    },
-    {
-      "text": "ty",
-      "action": "react",
-      "reaction": "👍"
-    },
-    {
-      "text": "How does home order frontend call the API?",
-      "action": "answer",
-      "projectHint": "frontend-home-order"
-    }
+    { "text": "Excellent thank you", "action": "react", "reaction": "🙏" },
+    { "text": "thanks", "action": "react", "reaction": "🙏" },
+    { "text": "thank you so much", "action": "reply", "replyText": "My pleasure" },
+    { "text": "Ok.", "action": "react", "reaction": "👍" },
+    { "text": "Alright", "action": "react", "reaction": "👍" },
+    { "text": "really... man", "action": "reply", "replyText": "Haha😅" },
+    { "text": "ok. im really surprised how you are able to work on so many...", "action": "reply", "replyText": "Yeah I enjoy working on multiple" },
+    { "text": "I think the videos section could use several upgrades as well tbh", "action": "reply", "replyText": "Alright I will have look on it" },
+    { "text": "there is a section for split screen", "action": "reply", "replyText": "Yeah I fixed it today" },
+    { "text": "Can we please remove the kyc on all things please", "action": "reply", "replyText": "ohk lets find some sol of it" },
+    { "text": "Did you have time to make the rearrangements (home page)", "action": "reply", "replyText": "Yes I have" },
+    { "text": "Ok. Confirm cursor before I step outside", "action": "reply", "replyText": "One sec" },
+    { "text": "do me a quick favour on the \"home page\" i need you to rearrange the order. Rideshare, Videos, social, town hall, food, shop. live , temp stay then move dating after experiences", "action": "reply", "replyText": "On it" },
+    { "text": "just merge no pr needed", "action": "reply", "replyText": "Got it, will merge directly" },
+    { "text": "And let me know if some other category or in that main live strug.ca any changes required", "action": "reply", "replyText": "Sure will keep an eye and update you" },
+    { "text": "Hey. Was checking the recruiter side. And the wallet. Are the earnings showing up under referral earning or can we make this distinct without conflict", "action": "answer", "projectHint": null },
+    { "text": "Question. When I Google strug. Website shows up with the changes. Strug.ca", "action": "answer", "projectHint": null },
+    { "text": "How do we change this from strug.ca to app.strug.ca", "action": "answer", "projectHint": null },
+    { "text": "well kyc is only enforced in dating section i c", "action": "answer", "projectHint": null },
+    { "text": "hi", "action": "ignore" },
+    { "text": "Hey", "action": "ignore" }
   ]
 }

@@ -1,75 +1,8 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
-import { env, type ClassifyAction } from "../config.js";
-
-type EventRow = {
-  id: number;
-  created_at: string;
-  wa_message_id: string | null;
-  chat_jid: string | null;
-  inbound_text: string | null;
-  action: ClassifyAction | null;
-  project_key: string | null;
-  project_hint: string | null;
-  reaction: string | null;
-  outbound_text: string | null;
-  cursor_latency_ms: number | null;
-  classifier_source: string | null;
-  error: string | null;
-  status: string;
-};
-
-type ChatStateRow = {
-  chat_jid: string;
-  last_project_key: string;
-  updated_at: string;
-};
-
-type Store = {
-  nextEventId: number;
-  events: EventRow[];
-  chatState: ChatStateRow[];
-};
-
-const storePath = () => path.join(env.dataDir, "bot-store.json");
-
-let cache: Store | null = null;
-
-function emptyStore(): Store {
-  return { nextEventId: 1, events: [], chatState: [] };
-}
-
-function loadStore(): Store {
-  if (cache) return cache;
-  mkdirSync(env.dataDir, { recursive: true });
-  if (!existsSync(storePath())) {
-    cache = emptyStore();
-    persist();
-    return cache;
-  }
-  try {
-    cache = JSON.parse(readFileSync(storePath(), "utf8")) as Store;
-  } catch {
-    cache = emptyStore();
-  }
-  if (!cache.nextEventId) cache.nextEventId = 1;
-  if (!Array.isArray(cache.events)) cache.events = [];
-  if (!Array.isArray(cache.chatState)) cache.chatState = [];
-  return cache;
-}
-
-function persist(): void {
-  if (!cache) return;
-  mkdirSync(env.dataDir, { recursive: true });
-  writeFileSync(storePath(), `${JSON.stringify(cache, null, 2)}\n`, "utf8");
-}
-
-/** Ensures store is loaded (called at boot). */
-export function getDb(): Store {
-  return loadStore();
-}
+import { getSql } from "./neon.js";
+import type { ClassifyAction } from "../config.js";
 
 export type EventInsert = {
+  userId?: number | null;
   waMessageId?: string | null;
   chatJid?: string | null;
   inboundText?: string | null;
@@ -84,88 +17,108 @@ export type EventInsert = {
   status?: string;
 };
 
-export function insertEvent(row: EventInsert): number {
-  const store = loadStore();
-  if (row.waMessageId) {
-    const existing = store.events.find((e) => e.wa_message_id === row.waMessageId);
-    if (existing) return existing.id;
-  }
-
-  const id = store.nextEventId++;
-  store.events.push({
-    id,
-    created_at: new Date().toISOString(),
-    wa_message_id: row.waMessageId ?? null,
-    chat_jid: row.chatJid ?? null,
-    inbound_text: row.inboundText ?? null,
-    action: row.action ?? null,
-    project_key: row.projectKey ?? null,
-    project_hint: row.projectHint ?? null,
-    reaction: row.reaction ?? null,
-    outbound_text: row.outboundText ?? null,
-    cursor_latency_ms: row.cursorLatencyMs ?? null,
-    classifier_source: row.classifierSource ?? null,
-    error: row.error ?? null,
-    status: row.status ?? "ok",
-  });
-  persist();
-  return id;
+/** Boot hook — Neon migrate runs separately via initDb(). */
+export function getDb(): void {
+  // no-op for API compatibility
 }
 
-export function updateEvent(
+export async function insertEvent(row: EventInsert): Promise<number> {
+  const db = getSql();
+  if (row.waMessageId) {
+    const existing = await db`
+      SELECT id FROM events WHERE wa_message_id = ${row.waMessageId} LIMIT 1
+    `;
+    if (existing[0]) return Number(existing[0].id);
+  }
+
+  const inserted = await db`
+    INSERT INTO events (
+      user_id, wa_message_id, chat_jid, inbound_text, action, project_key, project_hint,
+      reaction, outbound_text, cursor_latency_ms, classifier_source, error, status
+    ) VALUES (
+      ${row.userId ?? null},
+      ${row.waMessageId ?? null},
+      ${row.chatJid ?? null},
+      ${row.inboundText ?? null},
+      ${row.action ?? null},
+      ${row.projectKey ?? null},
+      ${row.projectHint ?? null},
+      ${row.reaction ?? null},
+      ${row.outboundText ?? null},
+      ${row.cursorLatencyMs ?? null},
+      ${row.classifierSource ?? null},
+      ${row.error ?? null},
+      ${row.status ?? "ok"}
+    )
+    RETURNING id
+  `;
+  return Number(inserted[0].id);
+}
+
+export async function updateEvent(
   id: number,
   patch: Partial<EventInsert> & { status?: string },
-): void {
-  const store = loadStore();
-  const event = store.events.find((e) => e.id === id);
-  if (!event) return;
+): Promise<void> {
+  const db = getSql();
+  const current = await db`SELECT * FROM events WHERE id = ${id} LIMIT 1`;
+  if (!current[0]) return;
+  const c = current[0];
 
-  if (patch.waMessageId !== undefined) event.wa_message_id = patch.waMessageId ?? null;
-  if (patch.chatJid !== undefined) event.chat_jid = patch.chatJid ?? null;
-  if (patch.inboundText !== undefined) event.inbound_text = patch.inboundText ?? null;
-  if (patch.action !== undefined) event.action = patch.action ?? null;
-  if (patch.projectKey !== undefined) event.project_key = patch.projectKey ?? null;
-  if (patch.projectHint !== undefined) event.project_hint = patch.projectHint ?? null;
-  if (patch.reaction !== undefined) event.reaction = patch.reaction ?? null;
-  if (patch.outboundText !== undefined) event.outbound_text = patch.outboundText ?? null;
-  if (patch.cursorLatencyMs !== undefined) {
-    event.cursor_latency_ms = patch.cursorLatencyMs ?? null;
-  }
-  if (patch.classifierSource !== undefined) {
-    event.classifier_source = patch.classifierSource ?? null;
-  }
-  if (patch.error !== undefined) event.error = patch.error ?? null;
-  if (patch.status !== undefined) event.status = patch.status;
-
-  persist();
+  await db`
+    UPDATE events SET
+      user_id = ${patch.userId !== undefined ? patch.userId : c.user_id},
+      wa_message_id = ${patch.waMessageId !== undefined ? patch.waMessageId : c.wa_message_id},
+      chat_jid = ${patch.chatJid !== undefined ? patch.chatJid : c.chat_jid},
+      inbound_text = ${patch.inboundText !== undefined ? patch.inboundText : c.inbound_text},
+      action = ${patch.action !== undefined ? patch.action : c.action},
+      project_key = ${patch.projectKey !== undefined ? patch.projectKey : c.project_key},
+      project_hint = ${patch.projectHint !== undefined ? patch.projectHint : c.project_hint},
+      reaction = ${patch.reaction !== undefined ? patch.reaction : c.reaction},
+      outbound_text = ${patch.outboundText !== undefined ? patch.outboundText : c.outbound_text},
+      cursor_latency_ms = ${patch.cursorLatencyMs !== undefined ? patch.cursorLatencyMs : c.cursor_latency_ms},
+      classifier_source = ${patch.classifierSource !== undefined ? patch.classifierSource : c.classifier_source},
+      error = ${patch.error !== undefined ? patch.error : c.error},
+      status = ${patch.status !== undefined ? patch.status : c.status}
+    WHERE id = ${id}
+  `;
 }
 
-export function getEventById(id: number): Record<string, unknown> | undefined {
-  const event = loadStore().events.find((e) => e.id === id);
-  return event as Record<string, unknown> | undefined;
+export async function getEventById(
+  id: number,
+): Promise<Record<string, unknown> | undefined> {
+  const db = getSql();
+  const rows = await db`SELECT * FROM events WHERE id = ${id} LIMIT 1`;
+  return rows[0] as Record<string, unknown> | undefined;
 }
 
-export function hasProcessedMessage(waMessageId: string): boolean {
-  return loadStore().events.some((e) => e.wa_message_id === waMessageId);
+export async function hasProcessedMessage(waMessageId: string): Promise<boolean> {
+  const db = getSql();
+  const rows = await db`
+    SELECT id FROM events WHERE wa_message_id = ${waMessageId} LIMIT 1
+  `;
+  return Boolean(rows[0]);
 }
 
-export function getLastProject(chatJid: string): string | null {
-  const row = loadStore().chatState.find((c) => c.chat_jid === chatJid);
-  return row?.last_project_key ?? null;
+export async function getLastProject(chatJid: string): Promise<string | null> {
+  const db = getSql();
+  const rows = await db`
+    SELECT last_project_key FROM chat_state WHERE chat_jid = ${chatJid} LIMIT 1
+  `;
+  return rows[0]?.last_project_key ? String(rows[0].last_project_key) : null;
 }
 
-export function setLastProject(chatJid: string, projectKey: string): void {
-  const store = loadStore();
-  const existing = store.chatState.find((c) => c.chat_jid === chatJid);
-  if (existing) {
-    existing.last_project_key = projectKey;
-    existing.updated_at = new Date().toISOString();
-  } else {
-    store.chatState.push({
-      chat_jid: chatJid,
-      last_project_key: projectKey,
-      updated_at: new Date().toISOString(),
-    });
-  }
-  persist();
+export async function setLastProject(
+  chatJid: string,
+  projectKey: string,
+  userId?: number | null,
+): Promise<void> {
+  const db = getSql();
+  await db`
+    INSERT INTO chat_state (chat_jid, user_id, last_project_key, updated_at)
+    VALUES (${chatJid}, ${userId ?? null}, ${projectKey}, NOW())
+    ON CONFLICT (chat_jid) DO UPDATE SET
+      user_id = COALESCE(EXCLUDED.user_id, chat_state.user_id),
+      last_project_key = EXCLUDED.last_project_key,
+      updated_at = NOW()
+  `;
 }

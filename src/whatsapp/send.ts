@@ -31,6 +31,22 @@ export async function sendText(
   await socket.sendMessage(jid, { text }, quoted ? { quoted } : undefined);
 }
 
+export async function sendComposing(socket: WASocket, jid: string): Promise<void> {
+  try {
+    await socket.sendPresenceUpdate("composing", jid);
+  } catch {
+    // non-fatal
+  }
+}
+
+export async function clearPresence(socket: WASocket, jid: string): Promise<void> {
+  try {
+    await socket.sendPresenceUpdate("paused", jid);
+  } catch {
+    // non-fatal
+  }
+}
+
 export async function sendReaction(
   socket: WASocket,
   message: WAMessage,

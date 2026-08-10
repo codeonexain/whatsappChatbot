@@ -35,15 +35,37 @@ Scan the QR printed in the terminal: WhatsApp → Linked Devices → Link a devi
 
 Auth is stored in `data/auth` so restarts should not need a new QR unless you log out.
 
-## Behavior
+## Neon (multi-user)
 
-| Manager message | Bot |
-|-----------------|-----|
-| Thanks / ok / emoji | Reaction only |
-| Greeting only | Ignore |
-| Codebase question | 👀 ack reaction → Cursor scans mapped project → WhatsApp reply |
+State lives in Neon Postgres (`DATABASE_URL`):
 
-Only the allowlisted `managerJid` is processed. One Cursor job per chat at a time.
+- `users` — each contact + their tone / pause
+- `style_examples` — per-user reply style samples
+- `events` / `chat_state` / `bot_control`
+
+Add another person:
+
+```bash
+npm run db -- --name "Someone" --phone 92300XXXXXXX --tone "short and formal"
+```
+
+Seed/migrate (also runs on bot start):
+
+```bash
+npm run db
+```
+
+## Pause / resume
+
+From **your** WhatsApp (the linked account), send in Alfred's chat:
+
+- `/pause` — bot stops auto-replies (you chat normally)
+- `/resume` — bot starts again
+- `/status` — paused or running
+
+## Your style
+
+Short replies use Faizan's tone (`Alright`, `ohk`, `On it`, `My pleasure`). Per-user samples live in Neon `style_examples`.
 
 ## Train / correct
 
